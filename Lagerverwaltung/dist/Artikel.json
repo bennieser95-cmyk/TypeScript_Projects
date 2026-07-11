@@ -1,0 +1,59 @@
+{
+    "artikel": [
+        {
+            "id": 1,
+            "name": "Taschen",
+            "bestand": 79
+        },
+        {
+            "id": 2,
+            "name": "Rucksack",
+            "bestand": 80
+        },
+        {
+            "id": 3,
+            "name": "Socken",
+            "bestand": 74
+        },
+        {
+            "id": 4,
+            "name": "Hüte",
+            "bestand": 58
+        },
+        {
+            "id": 5,
+            "name": "Sonnenbrillen",
+            "bestand": 76
+        },
+        {
+            "id": 6,
+            "name": "Ketten",
+            "bestand": 62
+        },
+        {
+            "id": 7,
+            "name": "Ohrringe",
+            "bestand": 17
+        },
+        {
+            "id": 8,
+            "name": "Uhren",
+            "bestand": 85
+        },
+        {
+            "id": 9,
+            "name": "Deos",
+            "bestand": 84
+        },
+        {
+            "id": 10,
+            "name": "Parfüm",
+            "bestand": 33
+        },
+        {
+            "id": 11,
+            "name": "T-Shirts",
+            "bestand": 57
+        }
+    ]
+}
