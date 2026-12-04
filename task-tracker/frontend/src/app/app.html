@@ -1,0 +1,82 @@
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">✓</span><span>fokus<span class="brand-dot">.</span></span></div>
+    <div class="workspace-label">DEIN ARBEITSBEREICH</div>
+    <div class="workspace"><span class="workspace-icon">✳</span><span>Mein Workspace<small>Persönlich</small></span><span class="workspace-chevron">⌄</span></div>
+    <div class="nav-label">ÜBERSICHT</div>
+    <nav aria-label="Aufgabenfilter">
+      @for (item of filters; track item.value) {
+        <button type="button" class="nav-item" [class.active]="filter() === item.value" [attr.aria-pressed]="filter() === item.value" (click)="filter.set(item.value)">
+          <span class="nav-icon">{{ item.value === 'all' ? '▤' : item.value === 'open' ? '○' : item.value === 'in-progress' ? '◷' : '✓' }}</span>
+          {{ item.label }}
+          <span class="nav-count">{{ item.value === 'all' ? tasks().length : item.value === 'open' ? open() : item.value === 'in-progress' ? inProgress() : completed() }}</span>
+        </button>
+      }
+    </nav>
+    <div class="sidebar-bottom"><span class="avatar">D</span><span>Dein Workspace<small>Alles an einem Ort</small></span></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar"><span>Workspace <span class="breadcrumb">/</span> <strong>Aufgaben</strong></span><span class="topbar-right">DEIN RAUM FÜR FOKUS <span class="top-avatar">D</span></span></header>
+    <div class="content">
+      <div class="heading-row">
+        <div><div class="eyebrow"><span class="sparkle">✳</span> DEIN ÜBERBLICK</div><h1>Aufgaben<span>.</span></h1><p>Weniger Chaos, mehr geschafft. Dein Tag auf einen Blick.</p></div>
+        <button id="new-task" class="primary-button" type="button" [disabled]="loading() || !!loadError() || saving()" (click)="newTask()"><span>＋</span> Neue Aufgabe</button>
+      </div>
+
+      <section class="summary" aria-label="Aufgabenübersicht">
+        <div class="stat"><span class="stat-icon total-icon">▤</span><div><span class="stat-label">ALLE AUFGABEN</span><strong>{{ tasks().length }}</strong><small>Alles im Blick</small></div></div>
+        <div class="stat"><span class="stat-icon open-icon">○</span><div><span class="stat-label">OFFEN</span><strong>{{ open() }}</strong><small>Bereit, wenn du es bist</small></div></div>
+        <div class="stat"><span class="stat-icon progress-icon">◷</span><div><span class="stat-label">IN ARBEIT</span><strong>{{ inProgress() }}</strong><small>Du bist dran</small></div></div>
+        <div class="stat"><span class="stat-icon done-icon">✓</span><div><span class="stat-label">ERLEDIGT</span><strong>{{ completed() }}</strong><small>Gut gemacht!</small></div></div>
+      </section>
+
+      <section class="tasks-section">
+        <div class="section-heading"><div><div class="eyebrow">DEINE TO-DOS</div><h2>Platz für Fortschritt <span>✦</span></h2></div><div class="progress-summary"><span>{{ progress() }}% erledigt</span><div class="progress-track"><div [style.width.%]="progress()"></div></div></div></div>
+        <div class="toolbar">
+          <div class="tabs" aria-label="Statusfilter">
+            @for (item of filters; track item.value) {
+              <button type="button" [class.selected]="filter() === item.value" [attr.aria-pressed]="filter() === item.value" (click)="filter.set(item.value)">{{ item.value === 'all' ? 'Alle' : item.label }}</button>
+            }
+          </div>
+          <label class="search"><span>⌕</span><input type="search" placeholder="Aufgaben suchen..." aria-label="Aufgaben suchen" [ngModel]="search()" (ngModelChange)="search.set($event)"></label>
+        </div>
+
+        @if (loadError()) { <div class="error" role="alert">{{ loadError() }} <button type="button" (click)="loadTasks()">Erneut versuchen</button></div> }
+        @if (error() && !editorOpen()) { <div class="error" role="alert">{{ error() }}</div> }
+        @if (loading()) {
+          <div class="empty-state" role="status">Aufgaben werden geladen …</div>
+        } @else if (!loadError() && visibleTasks().length === 0) {
+          <div class="empty-state"><div class="empty-icon">✳</div><h3>{{ tasks().length === 0 ? 'Hier ist noch Platz für Ideen' : 'Keine Aufgaben gefunden' }}</h3><p>{{ tasks().length === 0 ? 'Erstelle deine erste Aufgabe und bring deine Pläne ins Rollen.' : 'Versuche einen anderen Filter oder Suchbegriff.' }}</p>@if (tasks().length === 0) { <button type="button" class="empty-button" [disabled]="saving()" (click)="newTask()">＋ Erste Aufgabe erstellen</button> }</div>
+        } @else if (!loadError()) {
+          <div class="task-list">
+            @for (task of visibleTasks(); track task.id) {
+              <article class="task-card" [class.is-done]="task.status === 'done'">
+                <button class="check" type="button" [class.checked]="task.status === 'done'" [disabled]="saving()" [attr.aria-label]="(task.status === 'done' ? 'Als offen markieren: ' : 'Als erledigt markieren: ') + task.title" (click)="changeStatus(task, task.status === 'done' ? 'open' : 'done')">{{ task.status === 'done' ? '✓' : '' }}</button>
+                <div class="task-body"><h3>{{ task.title }}</h3>@if (task.description) { <p>{{ task.description }}</p> }<div class="task-meta"><span class="badge" [class]="'badge ' + task.status">{{ statusLabel(task.status) }}</span><span class="priority" [class]="'priority ' + task.priority"><span>●</span> {{ priorityLabel(task.priority) }}</span>@if (task.dueDate) { <span class="due">◷ {{ task.dueDate | date:'dd.MM.yyyy':'UTC' }}</span> }</div></div>
+                <div class="task-actions"><button type="button" [disabled]="saving()" (click)="editTask(task)" [attr.aria-label]="'Aufgabe bearbeiten: ' + task.title" title="Bearbeiten">✎</button><button type="button" [disabled]="saving()" (click)="deleteTask(task)" [attr.aria-label]="'Aufgabe löschen: ' + task.title" title="Löschen">×</button></div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+      <footer>MIT FOKUS WIRD AUS VIELLEICHT EIN <strong>GESCHAFFT.</strong> <span>✳</span></footer>
+    </div>
+  </main>
+</div>
+
+@if (editorOpen()) {
+    <dialog #editor class="modal" aria-labelledby="modal-title" (cancel)="cancelEditor($event)" (keydown.escape)="cancelEditor($event)">
+      <div class="modal-heading"><div><div class="eyebrow">SCHRITT FÜR SCHRITT</div><h2 id="modal-title">{{ editingId() ? 'Aufgabe bearbeiten' : 'Neue Aufgabe' }}</h2></div><button class="close" type="button" [disabled]="saving()" aria-label="Schließen" (click)="closeEditor()">×</button></div>
+      <form (ngSubmit)="saveTask()" #taskForm="ngForm">
+        <fieldset [disabled]="saving()">
+        <label>Titel <span>*</span><input name="title" [(ngModel)]="form.title" required maxlength="120" autofocus placeholder="Was möchtest du erledigen?"></label>
+        <label>Beschreibung <small>Optional</small><textarea name="description" [(ngModel)]="form.description" maxlength="2000" rows="3" placeholder="Ein paar Details zu deiner Aufgabe ..."></textarea></label>
+        <div class="form-row"><label>Status<select name="status" [(ngModel)]="form.status"><option value="open">Offen</option><option value="in-progress">In Arbeit</option><option value="done">Erledigt</option></select></label><label>Priorität<select name="priority" [(ngModel)]="form.priority"><option value="low">Niedrig</option><option value="medium">Mittel</option><option value="high">Hoch</option></select></label></div>
+        <label>Fälligkeitsdatum <small>Optional</small><input type="date" name="dueDate" [(ngModel)]="form.dueDate"></label>
+        </fieldset>
+        @if (error()) { <div class="error" role="alert">{{ error() }}</div> }
+        <div class="modal-actions"><button type="button" class="secondary-button" [disabled]="saving()" (click)="closeEditor()">Abbrechen</button><button class="primary-button" type="submit" [disabled]="taskForm.invalid || !form.title.trim() || saving()">{{ saving() ? 'Speichern …' : 'Aufgabe speichern' }}</button></div>
+      </form>
+    </dialog>
+}
